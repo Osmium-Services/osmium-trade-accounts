@@ -14,6 +14,8 @@ class TradeAuth
 {
     public const SESSION_SECONDS = 7200; // logged out after two hours without a request
 
+    public const SENT_ANSWER_SECONDS = 3.0; // every "link sent" answer takes at least this long
+
     public const SESSION_ID = 'trade_customer_id';
     public const SESSION_TIME = 'trade_login_time';
     public const SESSION_CODE_CUSTOMER = 'trade_code_customer_id';
@@ -22,9 +24,13 @@ class TradeAuth
     /** @var callable(): void */
     private $regenerateSession;
 
+    /** @var callable(float): void */
+    private $pause;
+
     /**
      * @param array<string, mixed> $session
      * @param callable(): void|null $regenerateSession Called at the moment of login (new session id); default does it for the real session
+     * @param callable(float): void|null $pause Waits that many seconds; default really sleeps
      */
     public function __construct(
         private TradeCustomer $customers,
@@ -37,7 +43,11 @@ class TradeAuth
         private string $userAgent,
         private bool $codeRequired = true,
         ?callable $regenerateSession = null,
+        ?callable $pause = null,
     ) {
+        $this->pause = $pause ?? static function (float $seconds): void {
+            \usleep((int) ($seconds * 1_000_000));
+        };
         $this->regenerateSession = $regenerateSession ?? static function (): void {
             $active = \session_status() === PHP_SESSION_ACTIVE;
             if ($active) \session_regenerate_id(true);
@@ -49,6 +59,7 @@ class TradeAuth
     /** @return array{success: bool, error: ?string} */
     public function requestLink(string $email): array
     {
+        $started = \microtime(true);
         $email = \strtolower(\trim($email));
 
         $ipOver = TradeLoginRules::ipOverLimit($this->attempts->requestsFromIp($this->ipAddress));
@@ -63,7 +74,7 @@ class TradeAuth
         if ($unknown) {
             $this->log(email: $email, customerId: null, reason: 'unknown_email');
 
-            return $this->looksSent();
+            return $this->looksSent($started);
         }
 
         $id = (int) $customer['id'];
@@ -72,28 +83,28 @@ class TradeAuth
         if ($locked) {
             $this->log(email: $email, customerId: $id, reason: 'locked');
 
-            return $this->looksSent();
+            return $this->looksSent($started);
         }
 
         $inactive = !TradeStatus::canLogin($customer['status']);
         if ($inactive) {
             $this->log(email: $email, customerId: $id, reason: 'inactive');
 
-            return $this->looksSent();
+            return $this->looksSent($started);
         }
 
         $tooSoon = $this->links->issuedRecently($id);
         if ($tooSoon) {
             $this->log(email: $email, customerId: $id, reason: 'email_rate_limited');
 
-            return $this->looksSent();
+            return $this->looksSent($started);
         }
 
         $token = $this->links->issue(customerId: $id, ipAddress: $this->ipAddress, userAgent: $this->userAgent);
         $this->mailer->sendLink(customer: $customer, token: $token);
         $this->log(email: $email, customerId: $id, reason: 'link_sent');
 
-        return $this->looksSent();
+        return $this->looksSent($started);
     }
 
     // Clicking it
@@ -259,9 +270,17 @@ class TradeAuth
 
     // Inside
 
-    /** @return array{success: bool, error: null} */
-    private function looksSent(): array
+    /**
+     * Sending takes noticeable time, so every answer waits to the same minimum; otherwise a quick reply would
+     * tell a visitor the email is not an account.
+     *
+     * @return array{success: bool, error: null}
+     */
+    private function looksSent(float $started): array
     {
+        $left = self::SENT_ANSWER_SECONDS - (\microtime(true) - $started);
+        if ($left > 0) ($this->pause)($left);
+
         return ['success' => true, 'error' => null];
     }
 
