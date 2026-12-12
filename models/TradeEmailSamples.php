@@ -35,7 +35,7 @@ final class TradeEmailSamples
      */
     public static function sendLink(array $payload): array
     {
-        $site = $payload['osmium']->config->site;
+        $site = self::config($payload['osmium'])->site;
         $url = TradeMail::linkUrl(fqdn: (string) $site->FQDN, token: self::SAMPLE_TOKEN, trailingSlash: (bool) ($site->urlTrailingSlash ?? false));
         $mail = TradeMail::link(customer: self::SAMPLE_CUSTOMER, url: $url, siteName: (string) $site->name, brand: BrandLogo::emailVars(fqdn: (string) $site->FQDN, siteName: (string) $site->name));
 
@@ -48,7 +48,7 @@ final class TradeEmailSamples
      */
     public static function sendCode(array $payload): array
     {
-        $site = $payload['osmium']->config->site;
+        $site = self::config($payload['osmium'])->site;
         $mail = TradeMail::code(customer: self::SAMPLE_CUSTOMER, code: self::SAMPLE_CODE, siteName: (string) $site->name, brand: BrandLogo::emailVars(fqdn: (string) $site->FQDN, siteName: (string) $site->name));
 
         return self::send(payload: $payload, mail: $mail);
@@ -61,10 +61,16 @@ final class TradeEmailSamples
      */
     private static function send(array $payload, array $mail): array
     {
-        return MailerFactory::make($payload['osmium']->config)->send(
+        return MailerFactory::make(self::config($payload['osmium']))->send(
             recipients: [['email' => $payload['toEmail'], 'name' => '']],
             subject: $mail['subject'],
             htmlBody: $mail['html'],
         );
+    }
+
+    /** @param \Osmium\Core\Osmium $osmium */
+    private static function config(object $osmium): \Osmium\Core\Config
+    {
+        return $osmium->config ?? throw new \LogicException('The service needs the site config');
     }
 }

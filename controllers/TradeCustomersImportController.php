@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Osmium\Services\TradeAccounts\Controllers;
 
+use Osmium\Core\Library\OsmiumPDO;
 use Osmium\Modules\Admin\Core\AdminController;
 use Osmium\Services\TradeAccounts\Models\TradeCustomer;
 use Osmium\Services\TradeAccounts\Models\TradeImportFields;
@@ -184,13 +185,19 @@ class TradeCustomersImportController extends AdminController
      */
     private function import(string $token, array $plan): array
     {
-        $model = new TradeCustomer($this->osmium->dataSource);
+        $model = new TradeCustomer($this->database());
         $imported = 0;
         $failed = 0;
 
         foreach ($plan as $entry) {
             $skip = $entry['result'] !== TradeImportPlan::NEW;
             if ($skip) continue;
+
+            $noData = $entry['data'] === null;
+            if ($noData) {
+                $failed++;
+                continue;
+            }
 
             try {
                 $model->create(data: $entry['data'], createdBy: $this->getCurrentUserId() ?: null);
@@ -211,6 +218,11 @@ class TradeCustomersImportController extends AdminController
     /** @return array<string, mixed>|null the live customer using this email as primary or secondary */
     private function findByEmail(string $email): ?array
     {
-        return (new TradeCustomer($this->osmium->dataSource))->getByEmail($email);
+        return (new TradeCustomer($this->database()))->getByEmail($email);
+    }
+
+    private function database(): OsmiumPDO
+    {
+        return $this->osmium->dataSource ?? throw new \LogicException('The service needs a database connection');
     }
 }

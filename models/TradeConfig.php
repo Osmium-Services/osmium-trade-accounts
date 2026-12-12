@@ -28,10 +28,7 @@ class TradeConfig
     /** @return array<string, mixed> */
     public static function get(): array
     {
-        $cached = self::$config !== null;
-        if ($cached) return self::$config;
-
-        self::$config = self::read(path: self::PATH);
+        self::$config ??= self::read(path: self::PATH);
 
         return self::$config;
     }

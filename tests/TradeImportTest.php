@@ -106,7 +106,7 @@ final class TradeImportTest extends TestCase
         \mkdir($dir);
         $old = TradeImportFile::store($this->makeCsv(), 'csv', $dir);
         $fresh = TradeImportFile::store($this->makeCsv(), 'csv', $dir);
-        \touch(TradeImportFile::find($old, $dir)['path'], \time() - 7200);
+        \touch($this->storedPath($old, $dir), \time() - 7200);
 
         TradeImportFile::purgeExpired($dir);
 
@@ -186,23 +186,23 @@ final class TradeImportTest extends TestCase
         $plan = TradeImportPlan::build($rows, $matching, 'active', $existing);
 
         $this->assertSame(['new', 'exists', 'new', 'new', 'exists', 'new', 'new', 'new', 'new', 'new'], \array_column($plan, 'result'));
-        $this->assertSame('a@example.com', $plan[0]['data']['email']);
-        $this->assertSame('07700900123', $plan[0]['data']['phone'], 'the leading 0 Excel dropped is put back');
+        $this->assertSame('a@example.com', $this->planData($plan, 0)['email']);
+        $this->assertSame('07700900123', $this->planData($plan, 0)['phone'], 'the leading 0 Excel dropped is put back');
         $this->assertSame([], $plan[0]['fixes']);
         $this->assertSame(2, $plan[0]['line']);
 
         $this->assertStringContainsString('same email and phone', \strtolower($plan[1]['reason']), 'same email and the same number, written differently');
-        $this->assertStringEndsWith('@placeholder.invalid', $plan[2]['data']['email'], 'same email, different phone: kept, with a placeholder');
-        $this->assertStringContainsString('"a@example.com" is already used by Acme', $plan[2]['data']['notes']);
-        $this->assertStringEndsWith('@placeholder.invalid', $plan[3]['data']['email'], 'a blank phone cannot confirm a duplicate');
-        $this->assertNotSame($plan[2]['data']['email'], $plan[3]['data']['email']);
+        $this->assertStringEndsWith('@placeholder.invalid', $this->planData($plan, 2)['email'], 'same email, different phone: kept, with a placeholder');
+        $this->assertStringContainsString('"a@example.com" is already used by Acme', $this->planData($plan, 2)['notes']);
+        $this->assertStringEndsWith('@placeholder.invalid', $this->planData($plan, 3)['email'], 'a blank phone cannot confirm a duplicate');
+        $this->assertNotSame($this->planData($plan, 2)['email'], $this->planData($plan, 3)['email']);
         $this->assertSame('exists', $plan[4]['result'], '+44 and 0 forms of an existing customer\'s number match');
-        $this->assertStringEndsWith('@placeholder.invalid', $plan[5]['data']['email']);
+        $this->assertStringEndsWith('@placeholder.invalid', $this->planData($plan, 5)['email']);
 
-        $this->assertStringContainsString('Email was blank', $plan[6]['data']['notes']);
-        $this->assertSame('Jo Bloggs', $plan[7]['data']['company_name'], 'the contact name stands in for a missing company');
-        $this->assertSame('Unknown company', $plan[8]['data']['company_name']);
-        $this->assertStringContainsString('"not-an-email"', $plan[9]['data']['notes'], 'the original bad email is kept in the notes');
+        $this->assertStringContainsString('Email was blank', $this->planData($plan, 6)['notes']);
+        $this->assertSame('Jo Bloggs', $this->planData($plan, 7)['company_name'], 'the contact name stands in for a missing company');
+        $this->assertSame('Unknown company', $this->planData($plan, 8)['company_name']);
+        $this->assertStringContainsString('"not-an-email"', $this->planData($plan, 9)['notes'], 'the original bad email is kept in the notes');
 
         $this->assertSame(['new' => 8, 'fixed' => 7, 'exists' => 2, 'invalid' => 0], TradeImportPlan::counts($plan));
     }
@@ -216,7 +216,10 @@ final class TradeImportTest extends TestCase
         $this->assertSame(3, TradeImportPlan::counts($first)['new']);
 
         $stored = [];
-        foreach ($first as $entry) $stored[$entry['data']['email']] = ['company_name' => $entry['data']['company_name'], 'phone' => $entry['data']['phone']];
+        foreach (\array_keys($first) as $index) {
+            $data = $this->planData($first, $index);
+            $stored[$data['email']] = ['company_name' => $data['company_name'], 'phone' => $data['phone']];
+        }
 
         $second = TradeImportPlan::build($rows, $matching, 'active', static fn(string $email) => $stored[$email] ?? null);
         $this->assertSame(['exists', 'exists', 'exists'], \array_column($second, 'result'));
@@ -231,7 +234,10 @@ final class TradeImportTest extends TestCase
         $this->assertSame(['new', 'new'], \array_column($first, 'result'), 'a different company on the same email is kept');
 
         $stored = [];
-        foreach ($first as $entry) $stored[$entry['data']['email']] = ['company_name' => $entry['data']['company_name'], 'phone' => ''];
+        foreach (\array_keys($first) as $index) {
+            $data = $this->planData($first, $index);
+            $stored[$data['email']] = ['company_name' => $data['company_name'], 'phone' => ''];
+        }
 
         $second = TradeImportPlan::build($rows, $matching, 'active', static fn(string $email) => $stored[$email] ?? null);
         $this->assertSame(['exists', 'exists'], \array_column($second, 'result'));
@@ -245,8 +251,8 @@ final class TradeImportTest extends TestCase
 
         $plan = TradeImportPlan::build([['Acme', 'a@example.com', 'nope'], ['Beta', 'b@example.com', 'used@example.com']], $matching, 'pending', $taken);
 
-        $this->assertNull($plan[0]['data']['email2']);
-        $this->assertNull($plan[1]['data']['email2']);
+        $this->assertNull($this->planData($plan, 0)['email2']);
+        $this->assertNull($this->planData($plan, 1)['email2']);
         $this->assertSame(['new', 'new'], \array_column($plan, 'result'));
         $this->assertCount(1, $plan[0]['fixes']);
         $this->assertCount(1, $plan[1]['fixes']);
@@ -288,12 +294,12 @@ final class TradeImportTest extends TestCase
 
         $plan = TradeImportPlan::build([['Acme GmbH', 'a@example.de', '9 Hauptstrasse, Berlin, 10115, Germany']], $matching, 'active', static fn() => null);
 
-        $this->assertSame('Germany', $plan[0]['data']['country']);
-        $this->assertSame('9 Hauptstrasse, Berlin, 10115', $plan[0]['data']['address_line_1']);
+        $this->assertSame('Germany', $this->planData($plan, 0)['country']);
+        $this->assertSame('9 Hauptstrasse, Berlin, 10115', $this->planData($plan, 0)['address_line_1']);
 
         $withColumn = TradeImportFields::clean(['company_name' => 0, 'email' => 1, 'full_address' => 2, 'country' => 3], 4);
         $plan = TradeImportPlan::build([['Acme', 'a@example.com', '9 Hauptstrasse, Berlin, Germany', 'France']], $withColumn, 'active', static fn() => null);
-        $this->assertSame('France', $plan[0]['data']['country'], 'a separate Country column wins');
+        $this->assertSame('France', $this->planData($plan, 0)['country'], 'a separate Country column wins');
     }
 
     public function test_values_too_long_for_their_field_are_cut_and_kept_in_the_notes_not_rejected(): void
@@ -304,14 +310,14 @@ final class TradeImportTest extends TestCase
         $plan = TradeImportPlan::build([[$company, 'a@example.com', \str_repeat('1', 80)]], $matching, 'active', static fn() => null);
 
         $this->assertSame('new', $plan[0]['result']);
-        $this->assertLessThanOrEqual(255, \mb_strlen($plan[0]['data']['company_name']));
-        $this->assertLessThanOrEqual(50, \mb_strlen($plan[0]['data']['phone']));
-        $this->assertStringContainsString(\trim($company), $plan[0]['data']['notes'], 'the full text is kept');
+        $this->assertLessThanOrEqual(255, \mb_strlen($this->planData($plan, 0)['company_name']));
+        $this->assertLessThanOrEqual(50, \mb_strlen($this->planData($plan, 0)['phone']));
+        $this->assertStringContainsString(\trim($company), $this->planData($plan, 0)['notes'], 'the full text is kept');
         $this->assertCount(2, $plan[0]['fixes']);
 
         $longEmail = TradeImportPlan::build([['Acme', \str_repeat('a', 250) . '@example.com', '']], $matching, 'active', static fn() => null);
         $this->assertSame('new', $longEmail[0]['result']);
-        $this->assertStringEndsWith('@placeholder.invalid', $longEmail[0]['data']['email']);
+        $this->assertStringEndsWith('@placeholder.invalid', $this->planData($longEmail, 0)['email']);
     }
 
     public function test_full_address_column_fills_only_what_has_no_column_of_its_own(): void
@@ -319,10 +325,10 @@ final class TradeImportTest extends TestCase
         $matching = TradeImportFields::clean(['company_name' => 0, 'email' => 1, 'full_address' => 2, 'postcode' => 3], 4);
         $plan = TradeImportPlan::build([['Acme', 'a@example.com', '1 High St, Leeds, LS1 4AP', 'M1 1AA']], $matching, 'active', static fn() => null);
 
-        $this->assertSame('1 High St, Leeds', $plan[0]['data']['address_line_1']);
-        $this->assertSame('M1 1AA', $plan[0]['data']['postcode'], 'a separate column wins');
+        $this->assertSame('1 High St, Leeds', $this->planData($plan, 0)['address_line_1']);
+        $this->assertSame('M1 1AA', $this->planData($plan, 0)['postcode'], 'a separate column wins');
         $this->assertSame([], $plan[0]['fixes']);
-        $this->assertNull($plan[0]['data']['city']);
+        $this->assertNull($this->planData($plan, 0)['city']);
     }
 
     public function test_an_address_too_long_for_the_field_moves_its_overflow_to_the_notes(): void
@@ -333,10 +339,10 @@ final class TradeImportTest extends TestCase
         $plan = TradeImportPlan::build([['Acme', 'a@example.com', $long . ', LS1 4AP']], $matching, 'active', static fn() => null);
 
         $this->assertSame('new', $plan[0]['result']);
-        $this->assertLessThanOrEqual(255, \mb_strlen($plan[0]['data']['address_line_1']));
-        $this->assertStringContainsString('Address continued: ', $plan[0]['data']['notes']);
+        $this->assertLessThanOrEqual(255, \mb_strlen($this->planData($plan, 0)['address_line_1']));
+        $this->assertStringContainsString('Address continued: ', $this->planData($plan, 0)['notes']);
         $this->assertCount(1, $plan[0]['fixes']);
-        $this->assertSame('LS1 4AP', $plan[0]['data']['postcode']);
+        $this->assertSame('LS1 4AP', $this->planData($plan, 0)['postcode']);
     }
 
     public function test_a_lone_address_column_is_the_whole_address_but_beside_town_and_postcode_it_is_line_one(): void
@@ -380,5 +386,25 @@ final class TradeImportTest extends TestCase
         $zip->close();
 
         return $path;
+    }
+
+    /**
+     * @param array<int, array{data: ?array<string, mixed>}> $plan
+     * @return array<string, mixed>
+     */
+    private function planData(array $plan, int $index): array
+    {
+        $data = $plan[$index]['data'];
+        $this->assertNotNull($data, "plan row {$index} should carry its data");
+
+        return $data;
+    }
+
+    private function storedPath(string $token, string $dir): string
+    {
+        $stored = TradeImportFile::find($token, $dir);
+        $this->assertNotNull($stored, 'the stored upload should be found');
+
+        return $stored['path'];
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Osmium\Services\TradeAccounts\Controllers;
 
+use Osmium\Core\Library\OsmiumPDO;
 use Osmium\Core\Library\ServiceHooks;
 use Osmium\Core\Library\ServiceLoader;
 use Osmium\Core\Models\ServiceModel;
@@ -59,14 +60,19 @@ class TradeSettingsController extends AdminController
     /** @return array<int, mixed> */
     private function sourceAnswers(): array
     {
-        $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel($this->osmium->dataSource)));
+        $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel($this->database())));
 
-        return $hooks->collectAll('trade.sources', ['osmium' => $this->osmium, 'dataSource' => $this->osmium->dataSource]);
+        return $hooks->collectAll('trade.sources', ['osmium' => $this->osmium, 'dataSource' => $this->database()]);
     }
 
     private function fail(string $message): void
     {
         $_SESSION['trade_error'] = $message;
         $this->redirect('settings/trade/');
+    }
+
+    private function database(): OsmiumPDO
+    {
+        return $this->osmium->dataSource ?? throw new \LogicException('The service needs a database connection');
     }
 }

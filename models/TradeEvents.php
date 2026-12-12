@@ -103,6 +103,9 @@ final class TradeEvents
             return;
         }
 
+        $noExisting = $existing === null;
+        if ($noExisting) return;
+
         $id = (int) $existing['id'];
 
         if ($plan['adopt']) $model->setSource(id: $id, source: (string) $data['source'], sourceRef: (string) $data['source_ref']);

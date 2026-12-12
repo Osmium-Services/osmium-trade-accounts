@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Osmium\Services\TradeAccounts\Models;
 
+use Osmium\Core\Library\OsmiumPDO;
 use Osmium\Core\Library\ServiceHooks;
 use Osmium\Core\Library\ServiceLoader;
 use Osmium\Core\Models\ServiceModel;
@@ -127,8 +128,8 @@ final class TradeForms
      */
     private static function protectionPassed(object $osmium): bool
     {
-        $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel($osmium->dataSource)));
-        $answers = $hooks->collect('form.verify', ['form' => 'trade-login', 'post' => $_POST, 'dataSource' => $osmium->dataSource]);
+        $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel(self::database($osmium))));
+        $answers = $hooks->collect('form.verify', ['form' => 'trade-login', 'post' => $_POST, 'dataSource' => self::database($osmium)]);
 
         return !\in_array(false, $answers, true);
     }
@@ -157,7 +158,19 @@ final class TradeForms
     /** @param \Osmium\Core\Osmium $osmium */
     private static function go(object $osmium, string $to): never
     {
-        $osmium->header->redirect(targetURL: $to, statusCode: 302);
+        self::header($osmium)->redirect(targetURL: $to, statusCode: 302);
         exit; // redirect() ends the request; this only satisfies "never"
+    }
+
+    /** @param \Osmium\Core\Osmium $osmium */
+    private static function database(object $osmium): OsmiumPDO
+    {
+        return $osmium->dataSource ?? throw new \LogicException('The service needs a database connection');
+    }
+
+    /** @param \Osmium\Core\Osmium $osmium */
+    private static function header(object $osmium): \Osmium\Core\Library\Header
+    {
+        return $osmium->header ?? throw new \LogicException('The service needs the response header');
     }
 }

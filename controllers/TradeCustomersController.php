@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Osmium\Services\TradeAccounts\Controllers;
 
 use Osmium\Core\Library\ImageUpload;
+use Osmium\Core\Library\OsmiumPDO;
 use Osmium\Core\Library\ServiceHooks;
 use Osmium\Core\Library\ServiceLoader;
 use Osmium\Core\Models\ServiceModel;
@@ -37,7 +38,7 @@ class TradeCustomersController extends AdminController
 
     public function index(): void
     {
-        $model = new TradeCustomer($this->osmium->dataSource);
+        $model = new TradeCustomer($this->database());
         $active = $model->listByStatus([TradeStatus::PENDING, TradeStatus::ACTIVE]);
         $inactive = $model->listByStatus([TradeStatus::SUSPENDED, TradeStatus::CLOSED]);
 
@@ -65,9 +66,13 @@ class TradeCustomersController extends AdminController
         $customerId = (int) $this->osmium->getStashedParam(key: 'id', default: 0);
         $this->osmium->clearStashedQuerystring();
 
-        $row = $customerId ? (new TradeCustomer($this->osmium->dataSource))->getById($customerId) : null;
+        $row = $customerId ? (new TradeCustomer($this->database()))->getById($customerId) : null;
         $notFound = !$row;
-        if ($notFound) $this->redirect('trade/customers/');
+        if ($notFound) {
+            $this->redirect('trade/customers/');
+
+            return;
+        }
 
         $this->openRecord(recordType: self::RECORD_TYPE, recordId: $customerId);
         $this->prepareForm(customerId: $customerId, customer: $this->formatCustomer($row));
@@ -77,7 +82,7 @@ class TradeCustomersController extends AdminController
     /** @param array<string, mixed>|null $customer */
     private function prepareForm(int $customerId, ?array $customer): void
     {
-        $extras = TradeCustomerExtras::load(db: $this->osmium->dataSource, customerIds: $customerId ? [$customerId] : []);
+        $extras = TradeCustomerExtras::load(db: $this->database(), customerIds: $customerId ? [$customerId] : []);
 
         $this->data['admin']['customerId'] = $customerId;
         $this->data['admin']['customer'] = $customer ?? $this->emptyCustomer();
@@ -128,8 +133,8 @@ class TradeCustomersController extends AdminController
     private function importLink(): ?array
     {
         $selected = (string) TradeConfig::get()['source'];
-        $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel($this->osmium->dataSource)));
-        $answers = $hooks->collectAll('trade.sources', ['osmium' => $this->osmium, 'dataSource' => $this->osmium->dataSource]);
+        $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel($this->database())));
+        $answers = $hooks->collectAll('trade.sources', ['osmium' => $this->osmium, 'dataSource' => $this->database()]);
 
         return TradeSources::importLink(options: TradeSources::options(answers: $answers, saved: $selected), selected: $selected);
     }
@@ -166,9 +171,9 @@ class TradeCustomersController extends AdminController
         $logo = $this->validateLogo();
         $extras = $this->extraValues(input: $input, customerId: 0);
 
-        $model = new TradeCustomer($this->osmium->dataSource);
+        $model = new TradeCustomer($this->database());
         $id = $model->create($data);
-        TradeCustomerExtras::save(db: $this->osmium->dataSource, customerId: $id, values: $extras);
+        TradeCustomerExtras::save(db: $this->database(), customerId: $id, values: $extras);
 
         $hasLogo = $logo !== null;
         if ($hasLogo) $model->setLogo(id: $id, logoFilename: $this->saveLogo($logo));
@@ -184,7 +189,7 @@ class TradeCustomersController extends AdminController
      */
     private function update(int $id, array $input): array
     {
-        $model = new TradeCustomer($this->osmium->dataSource);
+        $model = new TradeCustomer($this->database());
         $existing = $model->getById($id);
         if (!$existing) throw new \InvalidArgumentException('Customer not found');
 
@@ -195,7 +200,7 @@ class TradeCustomersController extends AdminController
         $extras = $this->extraValues(input: $input, customerId: $id);
 
         $model->update(id: $id, data: $data);
-        TradeCustomerExtras::save(db: $this->osmium->dataSource, customerId: $id, values: $extras);
+        TradeCustomerExtras::save(db: $this->database(), customerId: $id, values: $extras);
         $this->applyLogoChange(model: $model, existing: $existing, logo: $logo, remove: !empty($input['remove_logo']));
         $this->logChange(action: 'Updated', id: $id, name: $data['company_name']);
 
@@ -205,11 +210,11 @@ class TradeCustomersController extends AdminController
     /** @return array<string, mixed> */
     private function changeStatus(int $id, string $action): array
     {
-        $model = new TradeCustomer($this->osmium->dataSource);
+        $model = new TradeCustomer($this->database());
         $customer = $model->getById($id);
         if (!$customer) throw new \InvalidArgumentException('Customer not found');
 
-        TradeStatusChange::apply(db: $this->osmium->dataSource, model: $model, customer: $customer, to: self::STATUS_ACTIONS[$action]);
+        TradeStatusChange::apply(db: $this->database(), model: $model, customer: $customer, to: self::STATUS_ACTIONS[$action]);
         $this->logChange(action: self::STATUS_VERBS[$action], id: $id, name: $customer['company_name']);
 
         return ['success' => true, 'id' => $id];
@@ -225,7 +230,7 @@ class TradeCustomersController extends AdminController
         $notAdmin = !$this->isAdmin();
         if ($notAdmin) throw new \InvalidArgumentException('Only an administrator can log in as a customer');
 
-        $customer = (new TradeCustomer($this->osmium->dataSource))->getById($id);
+        $customer = (new TradeCustomer($this->database()))->getById($id);
         if (!$customer) throw new \InvalidArgumentException('Customer not found');
 
         $cannotLogIn = !TradeStatus::canLogin($customer['status']);
@@ -242,7 +247,7 @@ class TradeCustomersController extends AdminController
     /** @return array<string, mixed> */
     private function delete(int $id): array
     {
-        $model = new TradeCustomer($this->osmium->dataSource);
+        $model = new TradeCustomer($this->database());
         $customer = $model->getById($id);
         if (!$customer) throw new \InvalidArgumentException('Customer not found');
 
@@ -255,7 +260,7 @@ class TradeCustomersController extends AdminController
     /** @return array<string, mixed> */
     private function restore(int $id): array
     {
-        $model = new TradeCustomer($this->osmium->dataSource);
+        $model = new TradeCustomer($this->database());
         $customer = $model->getAnyById($id);
         if (!$customer) throw new \InvalidArgumentException('Customer not found');
 
@@ -274,7 +279,7 @@ class TradeCustomersController extends AdminController
         $notAdmin = !$this->isAdmin();
         if ($notAdmin) throw new \Exception('Unauthorized');
 
-        $model = new TradeCustomer($this->osmium->dataSource);
+        $model = new TradeCustomer($this->database());
         $customer = $model->getAnyById($id);
         if (!$customer) throw new \InvalidArgumentException('Customer not found');
 
@@ -291,7 +296,7 @@ class TradeCustomersController extends AdminController
         $notAdmin = !$this->isAdmin();
         if ($notAdmin) throw new \Exception('Unauthorized');
 
-        $model = new TradeCustomer($this->osmium->dataSource);
+        $model = new TradeCustomer($this->database());
         foreach ($model->listDeleted() as $customer) {
             $this->removeLogoFile($customer['logo_filename'] ?? null);
         }
@@ -323,7 +328,7 @@ class TradeCustomersController extends AdminController
      */
     private function extraValues(array $input, int $customerId): array
     {
-        $db = $this->osmium->dataSource;
+        $db = $this->database();
         $fields = TradeCustomerExtras::load(db: $db, customerIds: [])['fields'];
         $values = TradeCustomerExtras::submitted(input: $input, fields: $fields);
 
@@ -336,7 +341,7 @@ class TradeCustomersController extends AdminController
     /** @param array<string, mixed> $data */
     private function refuseDuplicateEmail(array $data, int $excludeId): void
     {
-        $model = new TradeCustomer($this->osmium->dataSource);
+        $model = new TradeCustomer($this->database());
         $emails = \array_filter([$data['email'], $data['email2']]);
 
         foreach ($emails as $email) {
@@ -498,5 +503,10 @@ class TradeCustomersController extends AdminController
             recordType: self::RECORD_TYPE,
             recordId: $id,
         );
+    }
+
+    private function database(): OsmiumPDO
+    {
+        return $this->osmium->dataSource ?? throw new \LogicException('The service needs a database connection');
     }
 }

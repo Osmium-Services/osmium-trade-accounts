@@ -20,7 +20,7 @@ class TradeMailer implements TradeLoginMailer
 
     public function sendLink(array $customer, string $token): bool
     {
-        $site = $this->osmium->config->site;
+        $site = $this->config()->site;
         $url = TradeMail::linkUrl(fqdn: (string) $site->FQDN, token: $token, trailingSlash: (bool) ($site->urlTrailingSlash ?? false));
 
         $mail = TradeMail::link(customer: $customer, url: $url, siteName: (string) $site->name, brand: $this->brand());
@@ -30,7 +30,7 @@ class TradeMailer implements TradeLoginMailer
 
     public function sendCode(array $customer, string $code): bool
     {
-        $mail = TradeMail::code(customer: $customer, code: $code, siteName: (string) $this->osmium->config->site->name, brand: $this->brand());
+        $mail = TradeMail::code(customer: $customer, code: $code, siteName: (string) $this->config()->site->name, brand: $this->brand());
 
         return $this->send(customer: $customer, mail: $mail);
     }
@@ -38,7 +38,7 @@ class TradeMailer implements TradeLoginMailer
     /** @return array{logoUrl: string, logoDarkCss: string, logoDarkImg: string} */
     private function brand(): array
     {
-        $site = $this->osmium->config->site;
+        $site = $this->config()->site;
 
         return BrandLogo::emailVars(fqdn: (string) $site->FQDN, siteName: (string) $site->name);
     }
@@ -50,7 +50,7 @@ class TradeMailer implements TradeLoginMailer
     private function send(array $customer, array $mail): bool
     {
         try {
-            $result = MailerFactory::make($this->osmium->config)->send(
+            $result = MailerFactory::make($this->config())->send(
                 recipients: [['email' => $customer['email'], 'name' => (string) ($customer['contact_name'] ?? '')]],
                 subject: $mail['subject'],
                 htmlBody: $mail['html'],
@@ -64,5 +64,10 @@ class TradeMailer implements TradeLoginMailer
 
             return false;
         }
+    }
+
+    private function config(): \Osmium\Core\Config
+    {
+        return $this->osmium->config ?? throw new \LogicException('The service needs the site config');
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Osmium\Services\TradeAccounts\Models;
 
+use Osmium\Core\Library\OsmiumPDO;
 use Osmium\Core\Library\ServiceHooks;
 use Osmium\Core\Library\ServiceLoader;
 use Osmium\Core\Models\ServiceModel;
@@ -39,7 +40,7 @@ final class TradeClaim
         $osmium = $payload['osmium'];
         $auth = TradeAuthFactory::make($osmium);
         $flash = TradeFlash::take($_SESSION);
-        $site = $osmium->config->site;
+        $site = self::config($osmium)->site;
         $slash = ($site->urlTrailingSlash ?? false) ? '/' : '';
 
         $customer = $auth->currentCustomer();
@@ -64,7 +65,7 @@ final class TradeClaim
     private static function login(object $osmium, array $flash, string $slash): array
     {
         // Any installed bot protection supplies its widget; Trade never names one
-        $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel($osmium->dataSource)));
+        $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel(self::database($osmium))));
         $widgets = $hooks->collect('form.widget', ['form' => 'trade-login']);
 
         return ['view' => 'trade/views/login.phtml', 'data' => ['tradeLogin' => [
@@ -134,5 +135,17 @@ final class TradeClaim
             'customer' => $customer,
             'logoutAction' => '/api/trade-logout' . $slash,
         ]]];
+    }
+
+    /** @param \Osmium\Core\Osmium $osmium */
+    private static function config(object $osmium): \Osmium\Core\Config
+    {
+        return $osmium->config ?? throw new \LogicException('The service needs the site config');
+    }
+
+    /** @param \Osmium\Core\Osmium $osmium */
+    private static function database(object $osmium): OsmiumPDO
+    {
+        return $osmium->dataSource ?? throw new \LogicException('The service needs a database connection');
     }
 }

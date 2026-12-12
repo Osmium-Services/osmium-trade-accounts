@@ -103,7 +103,7 @@ final class TradeSpreadsheet
         if (!$opened) throw new \InvalidArgumentException('That does not look like a valid Excel (.xlsx) file');
 
         try {
-            $sheet = self::xml($zip, self::firstSheetPath($zip));
+            $sheet = self::xml($zip, self::firstSheetPath($zip)) ?? throw new \InvalidArgumentException('That Excel file has no readable sheet in it');
             $strings = self::sharedStrings($zip);
         } finally {
             $zip->close();
