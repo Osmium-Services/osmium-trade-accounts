@@ -13,7 +13,10 @@ final class TradeFormGuard
 {
     public const MIN_SECONDS_LOGIN = 4; // a person cannot read and fill the login form faster
 
-    /** @param array<string, mixed> $post @param array<string, mixed> $session */
+    /**
+     * @param array<string, mixed> $post @param array<string, mixed> $session
+     * @param array<string, mixed> $session
+     */
     public static function tokenMatches(array $post, array $session): bool
     {
         $submitted = (string) ($post['token'] ?? '');
@@ -43,7 +46,12 @@ final class TradeFormGuard
         return $now - $issuedAt < $minSeconds;
     }
 
-    /** What the session holds after a submission: the token is spent whether or not the check passed. @param array<string, mixed> $session @return array<string, mixed> */
+    /**
+     * What the session holds after a submission: the token is spent whether or not the check passed.
+     *
+     * @param array<string, mixed> $session
+     * @return array<string, mixed>
+     */
     public static function spend(array $session): array
     {
         unset($session['token'], $session['token_issued_at']);

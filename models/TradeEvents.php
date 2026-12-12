@@ -15,21 +15,25 @@ use Osmium\Core\Library\OsmiumPDO;
  */
 final class TradeEvents
 {
+    /** @param array<string, mixed> $payload */
     public static function received(array $payload): void
     {
         self::handle(event: 'trade.application.received', payload: $payload);
     }
 
+    /** @param array<string, mixed> $payload */
     public static function approved(array $payload): void
     {
         self::handle(event: 'trade.customer.approved', payload: $payload);
     }
 
+    /** @param array<string, mixed> $payload */
     public static function suspended(array $payload): void
     {
         self::handle(event: 'trade.customer.suspended', payload: $payload);
     }
 
+    /** @param array<string, mixed> $payload */
     public static function updated(array $payload): void
     {
         self::handle(event: 'trade.customer.updated', payload: $payload);
@@ -66,7 +70,12 @@ final class TradeEvents
         self::apply(db: $db, model: $model, existing: $existing, plan: $plan, data: $data);
     }
 
-    /** The live customer an event is about: by the source's own id when it gave one, else by email. */
+    /**
+     * The live customer an event is about: by the source's own id when it gave one, else by email.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>|null
+     */
     private static function find(TradeCustomer $model, array $data): ?array
     {
         $hasRef = (string) $data['source'] !== '' && (string) $data['source_ref'] !== '';
@@ -80,7 +89,11 @@ final class TradeEvents
         return $hasEmail ? $model->getByEmail((string) $data['email']) : null;
     }
 
-    /** @param array{action: string, status: ?string, adopt: bool} $plan */
+    /**
+     * @param array{action: string, status: ?string, adopt: bool} $plan
+     * @param array<string, mixed> $data
+     * @param array<string, mixed>|null $existing
+     */
     private static function apply(OsmiumPDO $db, TradeCustomer $model, ?array $existing, array $plan, array $data): void
     {
         if ($plan['action'] === TradeEventPlan::CREATE) {

@@ -54,7 +54,11 @@ class TradeMagicLink extends Model
         return $this->getByToken($token);
     }
 
-    /** The stored row for a token whether or not it still works, to explain a failure. */
+    /**
+     * The stored row for a token whether or not it still works, to explain a failure.
+     *
+     * @return array<string, mixed>|null
+     */
     public function getByToken(string $token): ?array
     {
         $bindings = [':token_hash' => TradeLoginRules::tokenHash($token)];

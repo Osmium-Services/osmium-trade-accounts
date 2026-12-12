@@ -32,19 +32,31 @@ class TradeCustomer extends Model
         return $this->one(file: 'customer-get-by-id.sql', bindings: [':id' => $id]);
     }
 
-    /** Like getById() but also finds a deleted customer, for restore */
+    /**
+     * Like getById() but also finds a deleted customer, for restore
+     *
+     * @return array<string, mixed>|null
+     */
     public function getAnyById(int $id): ?array
     {
         return $this->one(file: 'customer-get-any.sql', bindings: [':id' => $id]);
     }
 
-    /** By primary or secondary email, case-insensitively (the column collation). */
+    /**
+     * By primary or secondary email, case-insensitively (the column collation).
+     *
+     * @return array<string, mixed>|null
+     */
     public function getByEmail(string $email): ?array
     {
         return $this->one(file: 'customer-get-by-email.sql', bindings: [':email' => \strtolower(\trim($email))]);
     }
 
-    /** The customer a source created, by that source's own id for them. */
+    /**
+     * The customer a source created, by that source's own id for them.
+     *
+     * @return array<string, mixed>|null
+     */
     public function getBySource(string $source, string $sourceRef): ?array
     {
         return $this->one(file: 'customer-get-by-source.sql', bindings: [':source' => $source, ':source_ref' => $sourceRef]);

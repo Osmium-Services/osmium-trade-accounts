@@ -11,6 +11,10 @@ require_once __DIR__ . '/../models/TradeCustomerExtras.php';
 
 final class TradeCustomerExtrasTest extends TestCase
 {
+    /**
+     * @param array<string, mixed> $more
+     * @return array<string, mixed>
+     */
     private function field(string $name = 'discount_percent', array $more = []): array
     {
         return \array_merge(['name' => $name, 'label' => 'Trade discount %', 'type' => 'number'], $more);

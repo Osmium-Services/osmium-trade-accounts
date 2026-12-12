@@ -26,7 +26,10 @@ final class TradeClaim
     public const HONEYPOT = 'company_website';
     public const SESSION_TOKEN = 'trade_verify_token';
 
-    /** @param array{pageId: int, slug: string, osmium: object, data?: array} $payload */
+    /**
+     * @param array{pageId: int, slug: string, osmium: object, data?: array<string, mixed>} $payload
+     * @return array{view: string, data: array<string, mixed>}|null
+     */
     public static function page(array $payload): ?array
     {
         $slug = $payload['slug'];
@@ -53,7 +56,10 @@ final class TradeClaim
         return self::login(osmium: $osmium, flash: $flash, slash: $slash);
     }
 
-    /** @return array{view: string, data: array<string, mixed>} */
+    /**
+     * @return array{view: string, data: array<string, mixed>}
+     * @param array<string, mixed> $flash
+     */
     private static function login(object $osmium, array $flash, string $slash): array
     {
         // Any installed bot protection supplies its widget; Trade never names one
@@ -97,7 +103,11 @@ final class TradeClaim
         return (string) ($_SESSION[self::SESSION_TOKEN] ?? '');
     }
 
-    /** @return array{view: string, data: array<string, mixed>} */
+    /**
+     * @return array{view: string, data: array<string, mixed>}
+     * @param array<string, mixed> $flash
+     * @param array<string, mixed> $pending
+     */
     private static function code(array $pending, array $flash, string $slash): array
     {
         return ['view' => 'trade/views/code.phtml', 'data' => ['tradeCode' => [
@@ -108,7 +118,10 @@ final class TradeClaim
         ]]];
     }
 
-    /** @return array{view: string, data: array<string, mixed>} */
+    /**
+     * @return array{view: string, data: array<string, mixed>}
+     * @param array<string, mixed> $customer
+     */
     private static function account(array $customer, string $slash): array
     {
         return ['view' => 'trade/views/account.phtml', 'data' => ['tradeAccount' => [

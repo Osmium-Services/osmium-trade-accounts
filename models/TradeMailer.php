@@ -42,7 +42,10 @@ class TradeMailer implements TradeLoginMailer
         return BrandLogo::emailVars(fqdn: (string) $site->FQDN, siteName: (string) $site->name);
     }
 
-    /** @param array{subject: string, html: string} $mail */
+    /**
+     * @param array{subject: string, html: string} $mail
+     * @param array<string, mixed> $customer
+     */
     private function send(array $customer, array $mail): bool
     {
         try {

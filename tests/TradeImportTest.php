@@ -363,7 +363,10 @@ final class TradeImportTest extends TestCase
         \rmdir($this->dir . '/store');
     }
 
-    /** @param array<int, string> $rows sheet XML rows; @param array<int, string> $strings shared string items */
+    /**
+     * @param array<int, string> $rows sheet XML rows
+     * @param list<string> $strings shared string items
+     */
     private function xlsx(array $rows, array $strings): string
     {
         $path = $this->dir . '/a.xlsx';

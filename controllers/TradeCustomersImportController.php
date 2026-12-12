@@ -42,7 +42,7 @@ class TradeCustomersImportController extends AdminController
         $this->setView('trade-customers/import.phtml');
     }
 
-    public function action()
+    public function action(): void
     {
         \header('Content-Type: application/json');
 
@@ -71,7 +71,10 @@ class TradeCustomersImportController extends AdminController
         $this->admin->jsonSuccess($result);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @param array<string, mixed> $input
+     */
     private function run(array $input): array
     {
         $action = (string) ($input['action'] ?? '');
@@ -121,7 +124,10 @@ class TradeCustomersImportController extends AdminController
         ];
     }
 
-    /** @return array{0: string, 1: array<int, array<int, string>>, 2: array<string, int|null>, 3: string} token, data rows, the matching, the status */
+    /**
+     * @return array{0: string, 1: array<int, array<int, string>>, 2: array<string, int|null>, 3: string} token, data rows, the matching, the status
+     * @param array<string, mixed> $input
+     */
     private function loadRequest(array $input): array
     {
         $token = (string) ($input['token'] ?? '');

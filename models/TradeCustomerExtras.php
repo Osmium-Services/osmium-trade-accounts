@@ -148,7 +148,10 @@ final class TradeCustomerExtras
         return self::merge($answers);
     }
 
-    /** @param array<string, string> $values @return string[] */
+    /**
+     * @param array<string, string> $values
+     * @return string[]
+     */
     public static function validate(OsmiumPDO $db, int $customerId, array $values): array
     {
         $answers = self::hooks($db)->collect('trade.customer.fields.validate', ['customerId' => $customerId, 'values' => $values, 'dataSource' => $db]);

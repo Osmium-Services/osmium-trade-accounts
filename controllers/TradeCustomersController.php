@@ -96,7 +96,7 @@ class TradeCustomersController extends AdminController
         ];
     }
 
-    public function action()
+    public function action(): void
     {
         \header('Content-Type: application/json');
 
@@ -134,6 +134,10 @@ class TradeCustomersController extends AdminController
         return TradeSources::importLink(options: TradeSources::options(answers: $answers, saved: $selected), selected: $selected);
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function run(string $action, int $id, array $input): array
     {
         $isStatusChange = isset(self::STATUS_ACTIONS[$action]);
@@ -151,6 +155,10 @@ class TradeCustomersController extends AdminController
         };
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function create(array $input): array
     {
         $data = $this->details($input);
@@ -170,6 +178,10 @@ class TradeCustomersController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function update(int $id, array $input): array
     {
         $model = new TradeCustomer($this->osmium->dataSource);
@@ -190,6 +202,7 @@ class TradeCustomersController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     private function changeStatus(int $id, string $action): array
     {
         $model = new TradeCustomer($this->osmium->dataSource);
@@ -202,7 +215,11 @@ class TradeCustomersController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
-    /** An admin sees the customer's account exactly as they do; no link or code, and the customer is not told. */
+    /**
+     * An admin sees the customer's account exactly as they do; no link or code, and the customer is not told.
+     *
+     * @return array<string, mixed>
+     */
     private function loginAs(int $id): array
     {
         $notAdmin = !$this->isAdmin();
@@ -222,6 +239,7 @@ class TradeCustomersController extends AdminController
         return ['success' => true, 'id' => $id, 'url' => '/trade' . $slash];
     }
 
+    /** @return array<string, mixed> */
     private function delete(int $id): array
     {
         $model = new TradeCustomer($this->osmium->dataSource);
@@ -234,6 +252,7 @@ class TradeCustomersController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     private function restore(int $id): array
     {
         $model = new TradeCustomer($this->osmium->dataSource);
@@ -249,6 +268,7 @@ class TradeCustomersController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     private function permanentlyDelete(int $id): array
     {
         $notAdmin = !$this->isAdmin();
@@ -265,6 +285,7 @@ class TradeCustomersController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     private function purgeDeleted(): array
     {
         $notAdmin = !$this->isAdmin();
@@ -281,7 +302,10 @@ class TradeCustomersController extends AdminController
         return ['success' => true, 'count' => $count];
     }
 
-    /** @return array<string, mixed> The submitted details, cleaned; throws with the first problem if they are not usable */
+    /**
+     * @return array<string, mixed> The submitted details, cleaned; throws with the first problem if they are not usable
+     * @param array<string, mixed> $input
+     */
     private function details(array $input): array
     {
         $data = TradeCustomerInput::parse($input);
@@ -295,6 +319,7 @@ class TradeCustomersController extends AdminController
      * The extra fields other services added to the form, checked by them before anything is saved.
      *
      * @return array<string, string>
+     * @param array<string, mixed> $input
      */
     private function extraValues(array $input, int $customerId): array
     {
@@ -320,7 +345,10 @@ class TradeCustomersController extends AdminController
         }
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @param array<string, mixed> $row
+     */
     private function formatCustomer(array $row): array
     {
         $status = (string) $row['status'];
@@ -358,7 +386,10 @@ class TradeCustomersController extends AdminController
         };
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @param array<string, mixed> $row
+     */
     private function formatRecent(array $row): array
     {
         $changed = \max((string) ($row['updated_at'] ?? ''), (string) ($row['deleted_at'] ?? ''), (string) $row['created_at']);
@@ -373,7 +404,10 @@ class TradeCustomersController extends AdminController
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @param array<string, mixed> $row
+     */
     private function formatDeleted(array $row): array
     {
         return [
@@ -403,7 +437,11 @@ class TradeCustomersController extends AdminController
         return $file;
     }
 
-    /** Saves the checked upload under a new random name and returns that name. */
+    /**
+     * Saves the checked upload under a new random name and returns that name.
+     *
+     * @param array<string, mixed> $logo
+     */
     private function saveLogo(array $logo): string
     {
         $maxUpload = OsmiumAdmin::getMaxUploadSize();
@@ -416,7 +454,10 @@ class TradeCustomersController extends AdminController
         return new ImageUpload(TradeLogo::TYPES, $maxBytes);
     }
 
-    /** @param array<string, mixed> $existing */
+    /**
+     * @param array<string, mixed> $existing
+     * @param array<string, mixed>|null $logo
+     */
     private function applyLogoChange(TradeCustomer $model, array $existing, ?array $logo, bool $remove): void
     {
         $hasNewLogo = $logo !== null;

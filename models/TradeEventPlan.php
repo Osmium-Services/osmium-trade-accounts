@@ -49,7 +49,11 @@ final class TradeEventPlan
         };
     }
 
-    /** Whether the plan writes customer details, so the payload must be a complete customer. */
+    /**
+     * Whether the plan writes customer details, so the payload must be a complete customer.
+     *
+     * @param array<string, mixed> $plan
+     */
     public static function writesDetails(array $plan): bool
     {
         return $plan['action'] === self::CREATE || $plan['action'] === self::UPDATE;

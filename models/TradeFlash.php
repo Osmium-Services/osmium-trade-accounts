@@ -12,7 +12,10 @@ final class TradeFlash
 {
     public const KEY = 'trade_flash';
 
-    /** @param array<string, mixed> $session @param array<string, mixed> $values e.g. error, notice, email, sent */
+    /**
+     * @param array<string, mixed> $session
+     * @param array<string, mixed> $values e.g. error, notice, email, sent
+     */
     public static function set(array &$session, array $values): void
     {
         $session[self::KEY] = $values;

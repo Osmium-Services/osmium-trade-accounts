@@ -17,7 +17,10 @@ final class TradeEmailSamples
     public const SAMPLE_TOKEN = 'SAMPLE-TOKEN-NOT-VALID';
     public const SAMPLE_CODE = '123456';
 
-    /** @return array<int, array{id: string, label: string, group: string, handler: string}> */
+    /**
+     * @return array<int, array{id: string, label: string, group: string, handler: string}>
+     * @param array<string, mixed> $payload
+     */
     public static function samples(array $payload): array
     {
         return [

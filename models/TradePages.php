@@ -33,19 +33,32 @@ class TradePages
         return \array_keys(self::DEFINITIONS);
     }
 
-    /** pages.protected_urls: pages no page tool may delete or move */
+    /**
+     * pages.protected_urls: pages no page tool may delete or move
+     *
+     * @param array<string, mixed> $payload
+     * @return list<string>
+     */
     public static function protectedUrls(array $payload): array
     {
         return self::urls();
     }
 
-    /** service.installed and service.enabled */
+    /**
+     * service.installed and service.enabled
+     *
+     * @param array<string, mixed> $payload
+     */
     public static function onEnabled(array $payload): void
     {
         self::forDatabase($payload['db'])->sync(true);
     }
 
-    /** service.disabled and service.removing */
+    /**
+     * service.disabled and service.removing
+     *
+     * @param array<string, mixed> $payload
+     */
     public static function onDisabled(array $payload): void
     {
         self::forDatabase($payload['db'])->sync(false);

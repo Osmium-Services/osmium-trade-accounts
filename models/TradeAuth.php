@@ -147,7 +147,11 @@ class TradeAuth
 
     // The code step
 
-    /** The customer who clicked a link and now owes a code, or null when there is no such login in progress. */
+    /**
+     * The customer who clicked a link and now owes a code, or null when there is no such login in progress.
+     *
+     * @return array<string, mixed>|null
+     */
     public function codePendingCustomer(): ?array
     {
         $id = (int) ($this->session[self::SESSION_CODE_CUSTOMER] ?? 0);
@@ -222,6 +226,8 @@ class TradeAuth
     /**
      * The logged-in customer, or null. Reads the customer afresh each time, so a customer suspended or deleted
      * after logging in is out on their next request.
+     *
+     * @return array<string, mixed>|null
      */
     public function currentCustomer(): ?array
     {
@@ -259,6 +265,8 @@ class TradeAuth
     /**
      * Logs a customer in directly: for an admin's "Login as customer", which skips the link and code and leaves the
      * session id alone (the admin is already signed in on it).
+     *
+     * @param array<string, mixed> $customer
      */
     public function loginAs(array $customer, bool $newSessionId = true): void
     {
