@@ -173,7 +173,7 @@ class TradeCustomersImportController extends AdminController
     }
 
     /**
-     * @param array<int, array{line: int, result: string, reason: string, data: ?array<string, mixed>}> $plan
+     * @param array<int, array{line: int, result: string, reason: string, fixes: array<int, string>, data: ?array<string, mixed>}> $plan
      * @return array<string, mixed>
      */
     private function import(string $token, array $plan): array
