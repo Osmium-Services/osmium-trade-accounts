@@ -12,6 +12,7 @@ use Osmium\Core\Library\IpAddress;
  */
 final class TradeAuthFactory
 {
+    /** @param \Osmium\Core\Osmium $osmium */
     public static function make(object $osmium): TradeAuth
     {
         $db = $osmium->dataSource;

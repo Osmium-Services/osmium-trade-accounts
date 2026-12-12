@@ -27,7 +27,7 @@ final class TradeClaim
     public const SESSION_TOKEN = 'trade_verify_token';
 
     /**
-     * @param array{pageId: int, slug: string, osmium: object, data?: array<string, mixed>} $payload
+     * @param array{pageId: int, slug: string, osmium: \Osmium\Core\Osmium, data?: array<string, mixed>} $payload
      * @return array{view: string, data: array<string, mixed>}|null
      */
     public static function page(array $payload): ?array
@@ -57,6 +57,7 @@ final class TradeClaim
     }
 
     /**
+     * @param \Osmium\Core\Osmium $osmium
      * @return array{view: string, data: array<string, mixed>}
      * @param array<string, mixed> $flash
      */
@@ -76,7 +77,10 @@ final class TradeClaim
         ]]];
     }
 
-    /** @return array{view: string, data: array<string, mixed>} */
+    /**
+     * @param \Osmium\Core\Osmium $osmium
+     * @return array{view: string, data: array<string, mixed>}
+     */
     private static function verify(object $osmium, string $slash): array
     {
         $token = self::verifyToken($osmium);
@@ -91,6 +95,8 @@ final class TradeClaim
     /**
      * The token from the emailed link. Core moves query values into the session and redirects, so it is read as a
      * stashed param; a usable one is kept in the session so a reload of the page still has it.
+     *
+     * @param \Osmium\Core\Osmium $osmium
      */
     private static function verifyToken(object $osmium): string
     {

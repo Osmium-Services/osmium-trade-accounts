@@ -398,7 +398,7 @@ class TradeCustomersController extends AdminController
             'id' => (int) $row['id'],
             'deleted_at' => $row['deleted_at'] ?? null,
             'company_name' => (string) $row['company_name'],
-            'updatedDate' => \date('j M Y, g:ia', \strtotime($changed)),
+            'updatedDate' => \date('j M Y, g:ia', (\strtotime($changed) ?: 0)),
             'changed_by' => $row['changed_by'] ?? null,
             'changed_by_avatar' => $row['changed_by_avatar'] ?? null,
         ];
@@ -413,7 +413,7 @@ class TradeCustomersController extends AdminController
         return [
             'id' => (int) $row['id'],
             'company_name' => (string) $row['company_name'],
-            'deletedDate' => \date('d M Y', \strtotime((string) $row['deleted_at'])),
+            'deletedDate' => \date('d M Y', (\strtotime((string) $row['deleted_at']) ?: 0)),
             'changed_by' => $row['changed_by'] ?? null,
             'changed_by_avatar' => $row['changed_by_avatar'] ?? null,
         ];

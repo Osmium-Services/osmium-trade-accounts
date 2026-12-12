@@ -12,7 +12,7 @@ namespace Osmium\Services\TradeAccounts\Models;
 final class TradeCurrentCustomer
 {
     /**
-     * @param array{osmium?: object} $payload
+     * @param array{osmium?: \Osmium\Core\Osmium} $payload
      * @return array{id: int, company_name: string, contact_name: string, status: string}|null null when nobody is logged in
      */
     public static function get(array $payload): ?array

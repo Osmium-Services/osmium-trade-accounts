@@ -62,7 +62,7 @@ final class TradeAccountsMcpTest extends TestCase
     public function test_no_personal_field_reaches_the_answer(): void
     {
         $row = self::ROWS[0] + ['email' => 'sam@secret.example', 'company_name' => 'Secret Ltd', 'ip_address' => '203.0.113.9'];
-        $json = \json_encode(TradeAccountsMcp::shape([$row], [['reason' => 'link_sent', 'attempts' => 1, 'email' => 'sam@secret.example', 'ip_address' => '203.0.113.9']]));
+        $json = \json_encode(TradeAccountsMcp::shape([$row], [['reason' => 'link_sent', 'attempts' => 1, 'email' => 'sam@secret.example', 'ip_address' => '203.0.113.9']]), JSON_THROW_ON_ERROR);
 
         foreach (['secret', 'Secret', '203.0.113', 'sam@'] as $private) {
             $this->assertStringNotContainsString($private, $json);

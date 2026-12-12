@@ -26,7 +26,7 @@ final class TradeAuthTest extends TestCase
 {
     public function test_a_known_and_an_unknown_email_both_wait_to_the_same_minimum(): void
     {
-        $active = \array_values(\array_filter(['active', 'approved'], TradeStatus::canLogin(...)))[0];
+        $active = \array_values(\array_filter(['active', 'approved'], TradeStatus::canLogin(...)))[0] ?? 'active';
         $known = ['id' => 1, 'email' => 'a@b.test', 'status' => $active, 'failed_login_attempts' => 0];
 
         foreach ([$known, null] as $customer) {

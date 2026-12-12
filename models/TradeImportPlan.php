@@ -84,7 +84,7 @@ final class TradeImportPlan
             if ($fixed) $counts['fixed']++;
         }
 
-        return $counts;
+        return ['new' => $counts[self::NEW], 'fixed' => $counts['fixed'], 'exists' => $counts[self::EXISTS], 'invalid' => $counts[self::INVALID]];
     }
 
     /**

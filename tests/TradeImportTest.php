@@ -90,6 +90,7 @@ final class TradeImportTest extends TestCase
     {
         $path = $this->dir . '/big.csv';
         $handle = \fopen($path, 'w');
+        $this->assertNotFalse($handle);
         \fseek($handle, TradeSpreadsheet::MAX_BYTES + 1);
         \fwrite($handle, 'x');
         \fclose($handle);

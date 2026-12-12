@@ -41,7 +41,7 @@ class TradePages
      */
     public static function protectedUrls(array $payload): array
     {
-        return self::urls();
+        return \array_values(self::urls());
     }
 
     /**

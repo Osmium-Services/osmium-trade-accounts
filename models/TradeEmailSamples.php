@@ -30,7 +30,7 @@ final class TradeEmailSamples
     }
 
     /**
-     * @param array{toEmail: string, osmium: object} $payload
+     * @param array{toEmail: string, osmium: \Osmium\Core\Osmium} $payload
      * @return array{success: bool, error?: string}
      */
     public static function sendLink(array $payload): array
@@ -43,7 +43,7 @@ final class TradeEmailSamples
     }
 
     /**
-     * @param array{toEmail: string, osmium: object} $payload
+     * @param array{toEmail: string, osmium: \Osmium\Core\Osmium} $payload
      * @return array{success: bool, error?: string}
      */
     public static function sendCode(array $payload): array
@@ -55,7 +55,7 @@ final class TradeEmailSamples
     }
 
     /**
-     * @param array{toEmail: string, osmium: object} $payload
+     * @param array{toEmail: string, osmium: \Osmium\Core\Osmium} $payload
      * @param array{subject: string, html: string} $mail
      * @return array{success: bool, error?: string}
      */

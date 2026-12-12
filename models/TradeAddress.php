@@ -30,6 +30,8 @@ final class TradeAddress
         if (!$found) return $whole;
 
         $last = \end($matches[0]);
+        if ($last === false) return $whole;
+
         $tail = \trim(\substr($text, $last[1] + \strlen($last[0])), ' ,');
         $notAtEnd = $tail !== '' && !\in_array(\strtolower($tail), self::UK_NAMES, true);
         if ($notAtEnd) return $whole; // a postcode-shaped bit in the middle of the text is not the postcode

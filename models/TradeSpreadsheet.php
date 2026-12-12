@@ -62,6 +62,8 @@ final class TradeSpreadsheet
         if ($notUtf8) $content = \mb_convert_encoding($content, 'UTF-8', 'Windows-1252'); // what Excel writes for "CSV" on Windows
 
         $stream = \fopen('php://temp', 'r+');
+        if ($stream === false) return [];
+
         \fwrite($stream, $content);
         \rewind($stream);
 
@@ -272,6 +274,8 @@ final class TradeSpreadsheet
      */
     private static function squared(array $rows): array
     {
+        if ($rows === []) return [];
+
         $width = \min(self::MAX_COLUMNS, \max(\array_map('count', $rows)));
 
         return \array_map(static fn(array $row) => \array_pad(\array_slice($row, 0, $width), $width, ''), $rows);

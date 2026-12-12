@@ -330,6 +330,7 @@ class TradeAuth
     /** @return array{success: bool, error: ?string, reason: ?string, codeRequired: bool} */
     private function explainBadLink(string $token): array
     {
+        /** @var array{used_at: ?string, expires_at: string, customer_id: mixed}|null $link */
         $link = $this->links->getByToken($token);
         $reason = TradeLoginRules::linkFailure(link: $link, now: \time());
 

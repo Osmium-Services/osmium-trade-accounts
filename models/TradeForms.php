@@ -17,6 +17,7 @@ final class TradeForms
 {
     private const TRY_AGAIN = 'Something went wrong. Please try again.';
 
+    /** @param \Osmium\Core\Osmium $osmium */
     public static function login(object $osmium): void
     {
         $to = self::paths($osmium);
@@ -39,7 +40,11 @@ final class TradeForms
         self::done($osmium, $to['login'], ['sent' => true, 'email' => $email]);
     }
 
-    /** The visitor pressed Continue on the page the emailed link opens: this is what uses the link up. */
+    /**
+     * The visitor pressed Continue on the page the emailed link opens: this is what uses the link up.
+     *
+     * @param \Osmium\Core\Osmium $osmium
+     */
     public static function verify(object $osmium): void
     {
         $to = self::paths($osmium);
@@ -58,7 +63,11 @@ final class TradeForms
         self::go($osmium, $result['codeRequired'] ? $to['code'] : $to['account']);
     }
 
-    /** Both forms of the code page: type=resend sends a new code, anything else checks the one typed. */
+    /**
+     * Both forms of the code page: type=resend sends a new code, anything else checks the one typed.
+     *
+     * @param \Osmium\Core\Osmium $osmium
+     */
     public static function code(object $osmium): void
     {
         $to = self::paths($osmium);
@@ -83,6 +92,7 @@ final class TradeForms
         self::done($osmium, $to['code'], ['error' => $result['error']]);
     }
 
+    /** @param \Osmium\Core\Osmium $osmium */
     public static function logout(object $osmium): void
     {
         $to = self::paths($osmium);
@@ -110,7 +120,11 @@ final class TradeForms
         return $tokenOk && !$filled && !$fast;
     }
 
-    /** Any installed bot protection answers form.verify; Trade never names one. */
+    /**
+     * Any installed bot protection answers form.verify; Trade never names one.
+     *
+     * @param \Osmium\Core\Osmium $osmium
+     */
     private static function protectionPassed(object $osmium): bool
     {
         $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel($osmium->dataSource)));
@@ -119,7 +133,10 @@ final class TradeForms
         return !\in_array(false, $answers, true);
     }
 
-    /** @return array{login: string, code: string, account: string} */
+    /**
+     * @param \Osmium\Core\Osmium $osmium
+     * @return array{login: string, code: string, account: string}
+     */
     private static function paths(object $osmium): array
     {
         $slash = ($osmium->config->site->urlTrailingSlash ?? false) ? '/' : '';
@@ -127,13 +144,17 @@ final class TradeForms
         return ['login' => '/trade/login' . $slash, 'code' => '/trade/code' . $slash, 'account' => '/trade' . $slash];
     }
 
-    /** @param array<string, mixed> $flash */
+    /**
+     * @param \Osmium\Core\Osmium $osmium
+     * @param array<string, mixed> $flash
+     */
     private static function done(object $osmium, string $to, array $flash): never
     {
         TradeFlash::set($_SESSION, $flash);
         self::go($osmium, $to);
     }
 
+    /** @param \Osmium\Core\Osmium $osmium */
     private static function go(object $osmium, string $to): never
     {
         $osmium->header->redirect(targetURL: $to, statusCode: 302);
