@@ -65,6 +65,7 @@ class TradeCustomersImportController extends AdminController
             $result = $isUpload ? $this->upload($_FILES['file']) : $this->run($input);
         } catch (\Throwable $e) {
             $this->admin->jsonError($e->getMessage());
+            return;
         }
 
         $this->admin->jsonSuccess($result);
@@ -141,7 +142,7 @@ class TradeCustomersImportController extends AdminController
     }
 
     /**
-     * @param array<int, array{line: int, result: string, reason: string, data: ?array<string, mixed>}> $plan
+     * @param array<int, array{line: int, result: string, reason: string, fixes: array<int, string>, data: ?array<string, mixed>}> $plan
      * @return array<string, mixed>
      */
     private function preview(array $plan): array

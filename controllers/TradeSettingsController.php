@@ -64,7 +64,7 @@ class TradeSettingsController extends AdminController
         return $hooks->collectAll('trade.sources', ['osmium' => $this->osmium, 'dataSource' => $this->osmium->dataSource]);
     }
 
-    private function fail(string $message): never
+    private function fail(string $message): void
     {
         $_SESSION['trade_error'] = $message;
         $this->redirect('settings/trade/');
